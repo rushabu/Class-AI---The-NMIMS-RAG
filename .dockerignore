@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+!README.md
+
+# Logs
+*.log
+logs/
+*.jsonl
+
+# Cache
+cache/
+.cache/
+
+# Data (will be mounted as volumes)
+qdrant_storage/
+conversations/
+bm25_index/
+
+# Environment files (will be passed via docker-compose)
+.env
+.env.*
+
+# Test files
+tests/
+test_*.py
+*_test.py
+
+# Development files
+requirements-dev.txt
+requirements-prod.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
