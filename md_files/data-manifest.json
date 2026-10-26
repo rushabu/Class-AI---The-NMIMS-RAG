@@ -1,0 +1,62 @@
+[
+  {
+    "path": "faculty_part/data/metadata.example.json",
+    "size": 685,
+    "sha256": "444451f33b09422a447f4bc524614bde64149e0c2413777153d912ed6e17b8f3"
+  },
+  {
+    "path": "faculty_part/data/metadata.json",
+    "size": 1596,
+    "sha256": "1cd4610cb605f1f6a348107c100d0e03cf2fdb57bffb5f1ce1c8c04cce34648f"
+  },
+  {
+    "path": "faculty_part/data/processed/.gitkeep",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "faculty_part/data/raw/.gitkeep",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "faculty_part/data/raw/NMIMS_Employee_Resource_Book_2024-25.pdf",
+    "size": 439302,
+    "sha256": "513ac2b8a3ed0c9838032995858d977c1b58ef5e21622d3f1236fbfb69601e87"
+  },
+  {
+    "path": "faculty_part/data/raw/NMIMS_Faculty_Academic_Guidelines.pdf",
+    "size": 230521,
+    "sha256": "b2d403e2445d8a7d74fee32e3193e4e7379e27bfd39a2b652598501f7e476c9c"
+  },
+  {
+    "path": "faculty_part/data/raw/NMIMS_Faculty_Applications_Compendium.pdf",
+    "size": 303345,
+    "sha256": "ee64146ffb5e1846431cd32aa82a8ccf520cb59946055d2165dcc2555c996409"
+  },
+  {
+    "path": "student_part/data/question_papers/Cyber_Security_Exam_Paper.md",
+    "size": 4851,
+    "sha256": "7410145b656e91c60d9758e9e68a0b9f74b8ff987cb73adadcde07fbf3eb5bc4"
+  },
+  {
+    "path": "student_part/data/question_papers/Machine_Learning_Exam_Paper.md",
+    "size": 7750,
+    "sha256": "753dec9ff717d3ae88e8b5c42f0260dba19667fe87bc8a1423d7a01cbb377746"
+  },
+  {
+    "path": "student_part/data/raw/question_papers/.gitkeep",
+    "size": 2,
+    "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+  },
+  {
+    "path": "student_part/data/syllabus/Semester_-_10_mprTXm6iXS.pdf",
+    "size": 4840558,
+    "sha256": "cb7e51279dc93cd0438684d41f171c9498875e59df6e461dd9aa3cb0c62db7de"
+  },
+  {
+    "path": "student_part/data/syllabus/SVKM_NMIMS_Complete_Syllabus.md",
+    "size": 34474,
+    "sha256": "29cd4e286434405f8a04284dda671747b6fb2e1e5953ac291e700514ed8e9306"
+  }
+]
