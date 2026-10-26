@@ -9,6 +9,7 @@ from pathlib import Path
 import json
 import hashlib
 import logging
+import os
 from collections import defaultdict
 
 from sentence_transformers import SentenceTransformer
@@ -61,8 +62,9 @@ class NewIngestionPipeline:
         print(f"      Device: {device}")
         
         self.embedding_model = SentenceTransformer(
-            "BAAI/bge-m3",
-            device=device
+            os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3"),
+            device=device,
+            local_files_only=os.getenv("LOCAL_MODELS_ONLY", "0") == "1",
         )
         print(f"      ✓ Embedding model loaded on {device}")
         
@@ -230,7 +232,7 @@ class NewIngestionPipeline:
         # Process all supported files
         supported_extensions = [
             '.pdf', '.png', '.jpg', '.jpeg', '.txt', '.md',
-            '.json', '.csv', '.xlsx', '.xls', '.docx'
+            '.json', '.csv', '.xlsx', '.tiff'
         ]
 
         # Count files first

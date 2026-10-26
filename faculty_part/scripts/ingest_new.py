@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import os
 import traceback
 from pathlib import Path
 import sys
@@ -19,7 +20,7 @@ from src.ingestion.new_pipeline import NewIngestionPipeline
 from src.utils.vector_db import VectorDBClient
 
 # Load environment variables
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 def main():
@@ -30,18 +31,19 @@ def main():
     parser.add_argument(
         "--input",
         type=Path,
-        required=True,
+        default=Path(__file__).resolve().parents[1] / "data/raw",
         help="Directory containing documents to ingest"
     )
     parser.add_argument(
         "--metadata",
         type=Path,
+        default=Path(__file__).resolve().parents[1] / "data/metadata.json",
         help="JSON file with document metadata"
     )
     parser.add_argument(
         "--collection",
         type=str,
-        default="faculty_chunks",
+        default=os.getenv("FACULTY_COLLECTION_NAME", "faculty_chunks"),
         help="Vector DB collection name"
     )
     
@@ -99,14 +101,15 @@ def main():
         )
         
         # Check for failures
-        failed = [r for r in results if "error" in r]
+        failed = [r for r in results if "error" in r or r.get("skip_reasons", {}).get("embedding_failed", 0)]
         if failed:
             print("\n" + "="*70)
             print("⚠ FAILED FILES")
             print("="*70)
             for r in failed:
                 print(f"  ✗ {Path(r['file_path']).name}")
-                print(f"     Error: {r['error'][:100]}")
+                detail = r.get("error", f"{r.get('skip_reasons', {}).get('embedding_failed', 0)} chunks failed to embed")
+                print(f"     Error: {detail[:100]}")
         
         print("\n" + "="*70)
         print("✓ INGESTION COMPLETE")
@@ -116,6 +119,8 @@ def main():
         print(f"Files succeeded:  {len(results) - len(failed)}")
         print(f"Files failed:     {len(failed)}")
         print("="*70 + "\n")
+        if failed:
+            sys.exit(1)
         
     except Exception as e:
         print(f"\n✗ Ingestion failed: {e}")

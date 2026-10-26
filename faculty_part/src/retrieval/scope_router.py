@@ -72,7 +72,8 @@ class ScopeRouter:
             vector_db_client=vector_db_client,
             embedding_model=embedding_model,
             collection_name=student_collection_name,
-            llm_client=llm_client
+            llm_client=llm_client,
+            reranker=self.faculty_pipeline.reranker,
         )
         
         self.logger.info("✓ ScopeRouter initialized with two pipelines")
@@ -446,7 +447,7 @@ class ScopeRouter:
             for point in sorted_results:
                 chunks.append({
                     "chunk_id": point.id,
-                    "text": point.payload.get("page_content") or point.payload.get("content") or point.payload.get("text", ""),
+                    "text": point.payload.get("content") or point.payload.get("page_content", ""),
                     "score": 1.0,  # All chunks equally relevant for listing
                     "metadata": point.payload.get("metadata", {}),
                 })

@@ -2,8 +2,9 @@
 BGE Reranker for cross-encoder based relevance scoring.
 """
 
-from typing import List, Dict, Any
+from typing import List, Any
 import logging
+import os
 
 
 class BGEReranker:
@@ -25,13 +26,19 @@ class BGEReranker:
         self.model_name = model_name
         
         try:
-            from FlagEmbedding import FlagReranker
-            
-            self.model = FlagReranker(model_name, use_fp16=True)
+            from sentence_transformers import CrossEncoder
+            import torch
+
+            # Same BGE checkpoint through the existing inference dependency.
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            self.model = CrossEncoder(
+                model_name, device=device,
+                local_files_only=os.getenv("LOCAL_MODELS_ONLY", "0") == "1",
+            )
             self.logger.info(f"✓ Loaded reranker: {model_name}")
             
         except ImportError:
-            self.logger.error("FlagEmbedding not installed. Install: pip install FlagEmbedding")
+            self.logger.error("Install runtime dependencies with pip install -r requirements.txt")
             raise
         except Exception as e:
             self.logger.error(f"Failed to load reranker: {e}")
@@ -65,10 +72,8 @@ class BGEReranker:
 
         try:
             pairs = [[query, result.content] for result in results]
-            scores = self.model.compute_score(pairs, normalize=True)
-
-            if not isinstance(scores, list):
-                scores = [scores]
+            import torch
+            scores = self.model.predict(pairs, activation_fct=torch.nn.Sigmoid()).tolist()
 
             for result, score in zip(results, scores):
                 result.score = float(score)

@@ -3,7 +3,6 @@ Complete retrieval pipeline orchestrating all components.
 """
 
 from typing import Dict, Any, List
-from config.chunking_config import TOP_K_RERANKED
 import logging
 import re
 
@@ -35,7 +34,8 @@ class RetrievalPipeline:
         vector_db_client,
         embedding_model,
         collection_name: str = "faculty_chunks",
-        llm_client=None
+        llm_client=None,
+        reranker=None,
     ):
         """
         Initialize retrieval pipeline.
@@ -51,7 +51,8 @@ class RetrievalPipeline:
             vector_db_client=vector_db_client,
             collection_name=collection_name
         )
-        self.reranker = BGEReranker()
+        import os
+        self.reranker = reranker or BGEReranker(os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3"))
         self.embedding_model = embedding_model
         self.vector_db = vector_db_client
         self.collection_name = collection_name

@@ -3,20 +3,32 @@ Simple and robust indexing pipeline for NMIMS academic documents.
 """
 import os
 import sys
+import json
+import uuid
 from typing import List
 from pathlib import Path
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from dotenv import load_dotenv
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 from langchain_ollama import OllamaEmbeddings
-from langchain_qdrant import Qdrant as QdrantVectorStore
+from langchain_qdrant import QdrantVectorStore
 from langchain_core.documents import Document
 
 from ingest.extract import extract_all
 from ingest.chunker import chunk_documents
+
+
+def chunk_id(chunk: Document) -> str:
+    """Stable across local/Docker runs; repeat imports update the same points."""
+    metadata = chunk.metadata
+    identity = [metadata.get(key) for key in
+                ("source", "type", "course_name", "chunk_type", "chunk_index")]
+    identity.append(chunk.page_content)
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(identity, ensure_ascii=False)))
 
 
 def enrich_chunks(chunks: List[Document]) -> List[Document]:
@@ -95,6 +107,9 @@ def index_documents(
     
     chunks = chunk_documents(all_docs)
     print(f"✓ Generated {len(chunks)} chunks")
+    if not chunks:
+        print("No usable text chunks were extracted; collection left unchanged.")
+        return False
     
     # Show chunk type distribution
     chunk_types = {}
@@ -118,8 +133,10 @@ def index_documents(
     print("-" * 70)
     
     try:
-        ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        embeddings = OllamaEmbeddings(model="bge-m3", base_url=ollama_url)
+        embeddings = OllamaEmbeddings(
+            model=os.getenv("OLLAMA_EMBEDDING_MODEL", "bge-m3"),
+            base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+        )
         test_vec = embeddings.embed_query("test")
         embedding_dim = len(test_vec)
         print(f"✓ Model: bge-m3")
@@ -142,7 +159,7 @@ def index_documents(
     
     try:
         print(f"Connecting to Qdrant at: {qdrant_url}")
-        client = QdrantClient(url=qdrant_url)
+        client = QdrantClient(url=qdrant_url, api_key=os.getenv("QDRANT_API_KEY") or None)
         
         # Create or recreate collection
         if client.collection_exists(collection_name):
@@ -167,8 +184,7 @@ def index_documents(
     except Exception as e:
         print(f"\n❌ Failed to initialize Qdrant!")
         print(f"   Error: {e}")
-        print("\n   Make sure Qdrant is running:")
-        print("   docker-compose up -d")
+        print("\n   Start Qdrant from the project root: docker compose up -d qdrant")
         return False
     
     # Step 6: Index
@@ -179,7 +195,7 @@ def index_documents(
         vector_store = QdrantVectorStore(
             client=client,
             collection_name=collection_name,
-            embeddings=embeddings
+            embedding=embeddings
         )
         
         # Index in batches
@@ -188,7 +204,7 @@ def index_documents(
         
         for i in range(0, total, batch_size):
             batch = chunks[i:i+batch_size]
-            vector_store.add_documents(batch)
+            vector_store.add_documents(batch, ids=[chunk_id(chunk) for chunk in batch])
             progress = min(i + batch_size, total)
             print(f"  ✓ Indexed {progress}/{total} chunks")
         
@@ -217,13 +233,16 @@ def index_documents(
 
 if __name__ == "__main__":
     import argparse
-    
+
+    load_dotenv(Path(__file__).parent.parent / ".env")
+
     parser = argparse.ArgumentParser(description="Index NMIMS academic documents")
-    parser.add_argument("--syllabus-dir", default="data/syllabus", help="Syllabus directory")
-    parser.add_argument("--qp-dir", default="data/question_papers", help="Question papers directory")
+    parser.add_argument("--syllabus-dir", default=str(Path(__file__).resolve().parents[1] / "data/syllabus"), help="Syllabus directory")
+    parser.add_argument("--qp-dir", default=str(Path(__file__).resolve().parents[1] / "data/question_papers"), help="Question papers directory")
     parser.add_argument("--qdrant-url", default=None, help="Qdrant URL (default: from .env or http://localhost:6333)")
-    parser.add_argument("--collection", default="academic_rag", help="Collection name")
-    parser.add_argument("--append", action="store_true", help="Append to existing (don't recreate)")
+    parser.add_argument("--collection", default=os.getenv("STUDENT_COLLECTION_NAME", "academic_rag"), help="Collection name")
+    parser.add_argument("--append", action="store_true",
+                        help="Add to the existing collection instead of recreating it (no de-duplication)")
     
     args = parser.parse_args()
     

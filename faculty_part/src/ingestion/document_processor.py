@@ -8,6 +8,7 @@ Falls back to pypdf if fitz is unavailable.
 import io
 import json
 import logging
+import os
 import re
 import unicodedata
 from collections import Counter
@@ -82,6 +83,7 @@ class DocumentProcessor:
     """
 
     def __init__(self, tesseract_path: Optional[str] = None):
+        tesseract_path = tesseract_path or os.getenv("TESSERACT_PATH")
         if tesseract_path:
             pytesseract.pytesseract.tesseract_cmd = tesseract_path
 
@@ -102,7 +104,7 @@ class DocumentProcessor:
             return self._process_json(file_path, doc_metadata)
         elif suffix == '.csv':
             return self._process_csv(file_path, doc_metadata)
-        elif suffix in ['.xlsx', '.xls']:
+        elif suffix == '.xlsx':
             return self._process_excel(file_path, doc_metadata)
         else:
             raise ValueError(f"Unsupported file type: {suffix}")

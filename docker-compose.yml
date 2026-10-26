@@ -1,29 +1,21 @@
-version: '3.8'
-
 services:
-  # Vector Database
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.17.1
     container_name: classai_qdrant
     ports:
-      - "6333:6333"  # REST API
-      - "6334:6334"  # Web UI
+      - "127.0.0.1:6333:6333" # REST and dashboard at /dashboard
+      - "127.0.0.1:6334:6334" # gRPC
     volumes:
       - qdrant_data:/qdrant/storage
-    environment:
-      - QDRANT__SERVICE__GRPC_PORT=6334
     restart: unless-stopped
-    networks:
-      - classai_network
+    networks: [classai_network]
 
-  # Faculty Part - Main API Server
   faculty_api:
     build:
       context: .
       dockerfile: faculty_part/Dockerfile
     container_name: classai_faculty_api
-    ports:
-      - "8000:8000"
+    ports: ["127.0.0.1:8000:8000"]
     volumes:
       - ./faculty_part:/app/faculty_part
       - faculty_cache:/app/faculty_part/cache
@@ -31,23 +23,23 @@ services:
       - faculty_conversations:/app/faculty_part/conversations
       - faculty_logs:/app/faculty_part/logs
       - hf_cache:/root/.cache/huggingface
-    env_file:
-      - .env.docker
+    env_file: [.env.docker]
     environment:
-      - QDRANT_URL=http://qdrant:6333
-      - OLLAMA_BASE_URL=http://host.docker.internal:11434
-    depends_on:
-      - qdrant
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: "1"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [qdrant]
     restart: unless-stopped
-    networks:
-      - classai_network
+    networks: [classai_network]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
-      timeout: 10s
+      timeout: 15s
+      start_period: 180s
       retries: 3
 
-  # Student Part - Indexing Service (run manually)
   student_indexer:
     build:
       context: .
@@ -55,18 +47,17 @@ services:
     container_name: classai_student_indexer
     volumes:
       - ./student_part:/app/student_part
-    env_file:
-      - .env.docker
+    env_file: [.env.docker]
     environment:
-      - QDRANT_URL=http://qdrant:6333
-      - OLLAMA_BASE_URL=http://host.docker.internal:11434
-    depends_on:
-      - qdrant
-    networks:
-      - classai_network
-    profiles:
-      - indexing
-    command: python ingest/index.py
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: "1"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [qdrant]
+    networks: [classai_network]
+    profiles: [indexing]
+    command: ["python", "ingest/index.py", "--append"]
 
 networks:
   classai_network:

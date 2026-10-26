@@ -49,7 +49,7 @@ class VectorDBClient:
     def create_collection(
         self,
         collection_name: str = None,
-        vector_size: int = 768,
+        vector_size: int = 1024,
         distance: Distance = Distance.COSINE
     ):
         """
@@ -114,7 +114,7 @@ class VectorDBClient:
         score_threshold: float = None
     ) -> List[Any]:
         """
-        Search for similar vectors using qdrant-client 1.9.0 API.
+        Search for similar vectors using Qdrant's query_points API.
         
         Args:
             collection_name: Collection to search
@@ -131,29 +131,16 @@ class VectorDBClient:
         if query_filter:
             qdrant_filter = self._build_filter(query_filter)
         
-        # Use query_points for qdrant-client 1.9.0
-        # The search() method was renamed to query_points()
-        try:
-            results = self.client.query_points(
-                collection_name=collection_name,
-                query=query_vector,
-                limit=limit,
-                query_filter=qdrant_filter,
-                score_threshold=score_threshold,
-                with_payload=True,
-                with_vectors=False
-            )
-            return results.points if hasattr(results, 'points') else results
-        except AttributeError:
-            # Fallback for older API
-            results = self.client.search(
-                collection_name=collection_name,
-                query_vector=query_vector,
-                limit=limit,
-                query_filter=qdrant_filter,
-                score_threshold=score_threshold
-            )
-            return results
+        results = self.client.query_points(
+            collection_name=collection_name,
+            query=query_vector,
+            limit=limit,
+            query_filter=qdrant_filter,
+            score_threshold=score_threshold,
+            with_payload=True,
+            with_vectors=False,
+        )
+        return results.points
     
     def get_collection_info(self, collection_name: str = None) -> Dict[str, Any]:
         """Get information about a collection."""

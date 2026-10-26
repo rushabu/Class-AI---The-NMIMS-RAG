@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from qdrant_client import QdrantClient  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 def main():
@@ -22,12 +22,12 @@ def main():
     print("=" * 70)
     print()
 
-    collection_name = "faculty_chunks"
+    collection_name = os.getenv("FACULTY_COLLECTION_NAME", "faculty_chunks")
     qdrant_url = os.getenv("QDRANT_URL", "http://localhost:6333")
     
     try:
         # Connect to Qdrant
-        client = QdrantClient(url=qdrant_url)
+        client = QdrantClient(url=qdrant_url, api_key=os.getenv("QDRANT_API_KEY") or None)
         print(f"✓ Connected to Qdrant at {qdrant_url}")
         
         # Check if collection exists
@@ -71,7 +71,7 @@ def main():
                 cache_file.unlink()
                 print("  Deleted: cache.db")
             except PermissionError:
-                print("  ⚠ Could not delete cache.db (file is in use by API server)")
+                print("  âš  Could not delete cache.db (file is in use by API server)")
                 print(f"  Stop the API server first, then manually delete: {cache_file}")
         
         print()

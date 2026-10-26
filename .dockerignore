@@ -10,6 +10,9 @@ build/
 
 # Virtual environments
 venv/
+.venv/
+.upstream-classai/
+.verification/
 env/
 ENV/
 
@@ -24,9 +27,8 @@ ENV/
 .git/
 .gitignore
 
-# Documentation
-*.md
-!README.md
+# Keep source Markdown documents available for student indexing.
+md_files/
 
 # Logs
 *.log
@@ -62,3 +64,23 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+**/cache/
+
+**/logs/
+
+**/conversations/
+
+**/bm25_index/
+
+**/qdrant_storage/
+
+**/__pycache__/
+
+.data-preservation.json
+.upstream-integration.json
+.verification-pip-report.json
+
+# Exclude local credentials in service subdirectories too.
+**/.env
+**/.env.*

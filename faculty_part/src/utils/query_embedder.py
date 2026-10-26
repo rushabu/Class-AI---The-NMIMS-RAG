@@ -6,6 +6,7 @@ Unified interface for query embedding across the application.
 
 from typing import List
 import logging
+import os
 from sentence_transformers import SentenceTransformer
 import torch
 
@@ -29,7 +30,10 @@ class QueryEmbedder:
         
         try:
             device = "cuda" if torch.cuda.is_available() else "cpu"
-            self.model = SentenceTransformer(model_name, device=device)
+            self.model = SentenceTransformer(
+                model_name, device=device,
+                local_files_only=os.getenv("LOCAL_MODELS_ONLY", "0") == "1",
+            )
             self.logger.info(f"✓ Query embedder loaded: {model_name} on {device}")
             
         except Exception as e:

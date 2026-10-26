@@ -1,6 +1,10 @@
 # ============================================================================
 # ClassAI Project .gitignore
 # ============================================================================
+.upstream-classai/
+.verification/
+.data-preservation.json
+.upstream-integration.json
 
 # ── Python ──────────────────────────────────────────────────────────────────
 # Byte-compiled / optimized / DLL files
@@ -302,3 +306,9 @@ docs/.doctrees/
 # Allow specific files if needed
 # !specific_file.pdf
 # !important_data.json
+
+# Dependency resolution evidence is local; publish only the reviewed lock file.
+.verification-pip-report.json
+
+# Evaluation input fixtures are source data, not generated logs.
+!faculty_part/eval/golden/queries.jsonl

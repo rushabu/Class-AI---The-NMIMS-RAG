@@ -105,8 +105,26 @@ def extract_document(filepath: str) -> List[Document]:
     Auto-detects document type (syllabus or question paper).
     """
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            content = f.read()
+        if Path(filepath).suffix.lower() == ".pdf":
+            import fitz
+            import pytesseract
+            from PIL import Image
+
+            if os.getenv("TESSERACT_PATH"):
+                pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_PATH"]
+            pages = []
+            with fitz.open(filepath) as pdf:
+                for page in pdf:
+                    text = page.get_text(sort=True)
+                    if len(text.strip()) < 30:
+                        pixmap = page.get_pixmap(dpi=180)
+                        image = Image.frombytes("RGB", [pixmap.width, pixmap.height], pixmap.samples)
+                        text = pytesseract.image_to_string(image)
+                    pages.append(text)
+            content = "\n\n".join(pages)
+        else:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                content = f.read()
         
         if not content.strip():
             print(f"⚠️  Empty file: {filepath}")
@@ -115,7 +133,7 @@ def extract_document(filepath: str) -> List[Document]:
         filename = os.path.basename(filepath)
         
         # Auto-detect document type
-        if "Examination Paper" in content or "Question" in content:
+        if "question_papers" in Path(filepath).parts or "Examination Paper" in content:
             doc_type = "question_paper"
             metadata = extract_qp_metadata(content, filename)
         else:
@@ -131,13 +149,12 @@ def extract_document(filepath: str) -> List[Document]:
         return [doc]
         
     except Exception as e:
-        print(f"❌ Error extracting {filepath}: {e}")
-        return []
+        raise RuntimeError(f"Cannot extract {filepath}: {e}") from e
 
 
 def extract_all(directory: str) -> List[Document]:
     """
-    Extract all markdown files from a directory.
+    Extract Markdown and PDF files from a directory. Scanned PDFs need Tesseract.
     """
     all_docs = []
     path = Path(directory)
@@ -146,13 +163,13 @@ def extract_all(directory: str) -> List[Document]:
         print(f"⚠️  Directory not found: {directory}")
         return []
     
-    md_files = list(path.glob("**/*.md"))
+    md_files = sorted(p for p in path.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".pdf"})
     
     if not md_files:
-        print(f"⚠️  No markdown files found in {directory}")
+        print(f"⚠️  No Markdown or PDF files found in {directory}")
         return []
     
-    print(f"📖 Found {len(md_files)} markdown file(s) in {directory}")
+    print(f"📖 Found {len(md_files)} document(s) in {directory}")
     
     for md_file in md_files:
         docs = extract_document(str(md_file))

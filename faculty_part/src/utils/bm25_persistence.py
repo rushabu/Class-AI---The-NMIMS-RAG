@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Optional, List, Tuple
 from rank_bm25 import BM25Okapi
 import hashlib
-import json
 
 
 class BM25PersistenceManager:
@@ -21,7 +20,7 @@ class BM25PersistenceManager:
     - Automatic rebuild on corruption
     """
     
-    def __init__(self, storage_dir: str = "./bm25_index", collection_name: str = "faculty_chunks"):
+    def __init__(self, storage_dir: str = None, collection_name: str = "faculty_chunks"):
         """
         Initialize persistence manager.
         
@@ -29,7 +28,7 @@ class BM25PersistenceManager:
             storage_dir: Directory for BM25 index storage
             collection_name: Collection name for namespacing cache files
         """
-        self.storage_dir = Path(storage_dir)
+        self.storage_dir = Path(storage_dir) if storage_dir else Path(__file__).resolve().parents[2] / "bm25_index"
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self.collection_name = collection_name
         self.logger = logging.getLogger(__name__)
